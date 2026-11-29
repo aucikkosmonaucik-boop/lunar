@@ -61,8 +61,8 @@ export async function fulfillOrderFromPaymentIntent(paymentIntent: Stripe.Paymen
 
       try {
         if (order?.userId) {
-          await notifyPaymentConfirmed(order.userId, order.orderNumber, Number(order.total));
-          await notifyOrderPlaced(order.userId, order.orderNumber, Number(order.total));
+          await notifyPaymentConfirmed(order);
+          await notifyOrderPlaced(order);
 
           const pointsEarned = Math.max(10, Math.floor(Number(order.total) * 10));
           await (prisma as any).user.update({
@@ -71,7 +71,7 @@ export async function fulfillOrderFromPaymentIntent(paymentIntent: Stripe.Paymen
               loyaltyPoints: { increment: pointsEarned },
             },
           });
-          await notifyLoyaltyPointsEarned(order.userId, pointsEarned, 'order');
+          await notifyLoyaltyPointsEarned(order.userId, pointsEarned, order.orderNumber);
         }
       } catch (notifErr) {
         console.error('Failed to dispatch notifications or loyalty points:', notifErr);

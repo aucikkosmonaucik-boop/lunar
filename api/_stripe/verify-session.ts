@@ -114,15 +114,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(404).json({ message: 'Session not found on Stripe' });
     }
 
+    const shippingDetails = (session as any).shipping_details || session.collected_information?.shipping_details;
     const isPaid = session.payment_status === 'paid';
     const total = (session.amount_total || 0) / 100;
     const customerEmail = session.metadata?.customerEmail || session.customer_details?.email || session.customer_email || 'customer@lunar.ie';
-    const customerName = session.metadata?.customerName || session.customer_details?.name || session.shipping_details?.name || 'Customer';
+    const customerName = session.metadata?.customerName || session.customer_details?.name || shippingDetails?.name || 'Customer';
     const shippingPhone = session.metadata?.shippingPhone || session.customer_details?.phone || null;
-    const shippingStreet = session.metadata?.shippingStreet || session.shipping_details?.address?.line1 || 'Shipping Address';
-    const shippingCity = session.metadata?.shippingCity || session.shipping_details?.address?.city || '';
-    const shippingPostalCode = session.metadata?.shippingPostalCode || session.shipping_details?.address?.postal_code || '';
-    const shippingCountry = session.metadata?.shippingCountry || session.shipping_details?.address?.country || 'PL';
+    const shippingStreet = session.metadata?.shippingStreet || shippingDetails?.address?.line1 || 'Shipping Address';
+    const shippingCity = session.metadata?.shippingCity || shippingDetails?.address?.city || '';
+    const shippingPostalCode = session.metadata?.shippingPostalCode || shippingDetails?.address?.postal_code || '';
+    const shippingCountry = session.metadata?.shippingCountry || shippingDetails?.address?.country || 'PL';
     const userId = session.metadata?.userId && session.metadata.userId !== 'guest' ? session.metadata.userId : null;
 
     let savedOrder: any = null;
