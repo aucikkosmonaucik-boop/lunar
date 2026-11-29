@@ -1,14 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import Stripe from 'stripe';
-import { prisma } from './_lib/prisma.js';
-import { getStripeSecretKey } from './_stripe/_stripe-key.js';
-import { fulfillOrderFromPaymentIntent } from './_stripe/_fulfill-order.js';
-
-export const config = {
-  api: {
-    bodyParser: false,
-  },
-};
+import { prisma } from '../_lib/prisma.js';
+import { getStripeSecretKey } from './_stripe-key.js';
+import { fulfillOrderFromPaymentIntent } from './_fulfill-order.js';
 
 async function readRawBody(req: VercelRequest): Promise<Buffer> {
   if (Buffer.isBuffer(req.body)) {
