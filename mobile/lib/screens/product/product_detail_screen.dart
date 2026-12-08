@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:share_plus/share_plus.dart';
+import '../../core/constants/api_constants.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../models/product_model.dart';
@@ -35,6 +38,32 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   void initState() {
     super.initState();
     _loadReviews();
+  }
+
+  Future<void> _shareProduct(BuildContext context, Product product) async {
+    final slugOrId = product.slug.isNotEmpty ? product.slug : product.id;
+    final productUrl = '${ApiConstants.defaultBaseUrl}/product/$slugOrId';
+    final priceText = Formatters.formatPrice(product.price);
+    final shareText = '${product.name} ($priceText)\n$productUrl';
+
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          text: shareText,
+          subject: product.name,
+        ),
+      );
+    } catch (_) {
+      await Clipboard.setData(ClipboardData(text: productUrl));
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Product link copied to clipboard'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
   }
 
   Future<void> _loadReviews() async {
@@ -257,6 +286,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.share_outlined),
+            tooltip: 'Share product',
+            onPressed: () => _shareProduct(context, product),
+          ),
           IconButton(
             icon: Icon(
               isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,

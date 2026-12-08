@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { ShoppingBag, ArrowLeft, Check, Minus, Plus, Truck, RotateCcw, Shield, Heart, Coins, Image as ImageIcon, Star, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ShoppingBag, ArrowLeft, Check, Minus, Plus, Truck, RotateCcw, Shield, Heart, Share2, Coins, Image as ImageIcon, Star, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useProducts } from '../hooks/useProducts';
 import { useCart } from '../hooks/useCart';
 import { useFavorites } from '../hooks/useFavorites';
@@ -18,6 +18,7 @@ const ProductDetailPage: React.FC = () => {
 
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
+  const [shared, setShared] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
 
   const touchStartXRef = useRef<number | null>(null);
@@ -61,6 +62,46 @@ const ProductDetailPage: React.FC = () => {
     addToCart(product, qty);
     setAdded(true);
     setTimeout(() => setAdded(false), 2000);
+  };
+
+  const handleShare = async () => {
+    const shareUrl = `${window.location.origin}/product/${product.slug || product.id}`;
+    const priceFormatted = product.price.toLocaleString('en-US', { style: 'currency', currency: 'EUR' });
+    const shareData = {
+      title: product.name,
+      text: `${product.name} (${priceFormatted}) — LUNAR`,
+      url: shareUrl,
+    };
+
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share(shareData);
+        return;
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') {
+          return;
+        }
+      }
+    }
+
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(shareUrl);
+      } else {
+        const textArea = document.createElement('textarea');
+        textArea.value = shareUrl;
+        textArea.style.position = 'fixed';
+        textArea.style.opacity = '0';
+        document.body.appendChild(textArea);
+        textArea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textArea);
+      }
+      setShared(true);
+      setTimeout(() => setShared(false), 2200);
+    } catch {
+      // Ignore clipboard errors if blocked by browser permissions
+    }
   };
 
   const handleTouchStart = (e: React.TouchEvent) => {
@@ -326,16 +367,38 @@ const ProductDetailPage: React.FC = () => {
                 <button
                   onClick={() => toggleFavorite(product)}
                   className="w-12 h-12 sm:w-14 sm:h-14 rounded-full border border-wonders-border dark:border-[#2E2E2E] bg-white dark:bg-[#1E1E1E] text-[#1a1a1a] dark:text-[#F5F5F5] flex items-center justify-center hover:border-red-300 dark:hover:border-red-400/50 transition-all duration-300 shrink-0 cursor-pointer"
-                aria-label={isFavorite(product.id) ? 'Remove from wishlist' : 'Add to wishlist'}
-              >
-                <Heart
-                  className="w-5 h-5 transition-all duration-300"
-                  style={{
-                    stroke: isFavorite(product.id) ? '#e11d48' : 'currentColor',
-                    fill: isFavorite(product.id) ? '#e11d48' : 'none',
-                  }}
-                />
-              </button>
+                  aria-label={isFavorite(product.id) ? 'Remove from wishlist' : 'Add to wishlist'}
+                >
+                  <Heart
+                    className="w-5 h-5 transition-all duration-300"
+                    style={{
+                      stroke: isFavorite(product.id) ? '#e11d48' : 'currentColor',
+                      fill: isFavorite(product.id) ? '#e11d48' : 'none',
+                    }}
+                  />
+                </button>
+
+                {/* Share product */}
+                <div className="relative shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleShare}
+                    className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full border bg-white dark:bg-[#1E1E1E] flex items-center justify-center transition-all duration-300 cursor-pointer ${
+                      shared
+                        ? 'border-green-500 text-green-600 dark:text-emerald-400'
+                        : 'border-wonders-border dark:border-[#2E2E2E] text-[#1a1a1a] dark:text-[#F5F5F5] hover:border-wonders-gold dark:hover:border-[#C1A98F]'
+                    }`}
+                    aria-label="Share product"
+                    title="Share product"
+                  >
+                    {shared ? <Check className="w-5 h-5" /> : <Share2 className="w-5 h-5" />}
+                  </button>
+                  {shared && (
+                    <span className="absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap bg-wonders-dark dark:bg-[#C1A98F] text-white dark:text-black text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded shadow-md pointer-events-none">
+                      Link copied!
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
 
